@@ -94,6 +94,25 @@ atomic-clock5/
 
 ---
 
+## 📥 APK herunterladen & installieren (ab Android 8.0+)
+
+Ein installationsfertiges Debug-APK ist im neuesten GitHub-Release hinterlegt:
+
+👉 **[`clock5-debug.apk` unter Releases herunterladen](https://github.com/ostrowto/atomic-clock5/releases/latest)**
+
+### Installation auf dem Smartphone (ohne PC)
+1. Öffne die [Releases-Seite](https://github.com/ostrowto/atomic-clock5/releases/latest) im Browser deines Smartphones und lade **`clock5-debug.apk`** herunter.
+2. Tippe auf die heruntergeladene Datei und erlaube bei Nachfrage **„Unbekannte Apps installieren“** für deinen Browser oder Dateimanager.
+3. Bestätige die Installation. Falls **Google Play Protect** eine Warnung anzeigt (üblich bei APKs außerhalb des Play Store), tippe auf **Weitere Details → Trotzdem installieren**.
+4. Öffne **Clock5** und nutze die 4 unsichtbaren Quadranten (Sperre, Farbthema, `STANDARD`/`BLOCK`-Modus, Helligkeit).
+
+### Installation über ADB (optional)
+```bash
+adb install -r clock5-debug.apk
+```
+
+---
+
 ## 🚀 Erstellen & Starten
 
 ### Option 1 — Android Studio
@@ -116,10 +135,10 @@ cd atomic-clock5
 
 ---
 
-## Verwandtes Projekt
+## Verwandte Projekte
 
-Du suchst die erweiterte Version mit **Live-Wetter über Open-Meteo, Stundenvorhersage und intelligenter 24-Stunden-Standorterkennung**?  
-👉 Sieh dir [**atomic-clock6-weather**](https://github.com/ostrowto/atomic-clock6-weather) an.
+- [**atomic-clock6-weather**](https://github.com/ostrowto/atomic-clock6-weather) — erweiterte Edition mit Live-Wetter über Open-Meteo, Stundenvorhersage & intelligenter 24-Stunden-Standorterkennung.
+- [**stock-clock-one**](https://github.com/ostrowto/stock-clock-one) — Dual-Zeitzonen-Börsenuhr & Live-Aktienmonitor (Top 20 NASDAQ + Warschau GPW).
 
 ---
 
