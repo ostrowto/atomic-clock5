@@ -56,6 +56,21 @@
 ### 4. Tryb Standard — Stealth Red (przyjazny dla wzroku w nocy)
 ![Stealth Red Tryb Standard](docs/04-landscape-red.png)
 
+### 5. Tryb angielski (`EN / US`) — cykl świąt i imienin
+![Angielski US święto i imieniny](docs/05-landscape-en-holiday.png)
+
+### 6. Tryb angielski (`EN / US`) — pełna zlokalizowana data
+![Angielski US pełna data](docs/05b-landscape-en-date.png)
+
+### 7. Tryb niemiecki (`DE / BY`) — Bawaria: święto i imieniny
+![Niemiecki Bawaria święto i imieniny](docs/06-landscape-de-holiday.png)
+
+### 8. Tryb niemiecki (`DE / BY`) — pełna zlokalizowana data
+![Niemiecki Bawaria pełna data](docs/06b-landscape-de-date.png)
+
+### 9. Okno wyboru Material 3 (język i wszystkie 16 landów)
+![Okno wyboru języka i 16 landów](docs/07-region-dialog-de.png)
+
 ---
 
 ## 🏗️ Architektura i technologie

@@ -56,6 +56,21 @@
 ### 4. Standard-Modus — Stealth Red (augenfreundlich bei Nacht)
 ![Stealth Red Standard-Modus](docs/04-landscape-red.png)
 
+### 5. Englischer Modus (`EN / US`) — Feiertag & Namenstage
+![Englisch US Feiertag und Namenstage](docs/05-landscape-en-holiday.png)
+
+### 6. Englischer Modus (`EN / US`) — Vollständiges lokalisiertes Datum
+![Englisch US Vollständiges Datum](docs/05b-landscape-en-date.png)
+
+### 7. Deutscher Modus (`DE / BY`) — Bayern Feiertag & Namenstage
+![Deutsch Bayern Feiertag und Namenstage](docs/06-landscape-de-holiday.png)
+
+### 8. Deutscher Modus (`DE / BY`) — Vollständiges lokalisiertes Datum
+![Deutsch Bayern Vollständiges Datum](docs/06b-landscape-de-date.png)
+
+### 9. Material-3-Auswahldialog (Sprache & alle 16 Bundesländer)
+![Auswahldialog für Sprache und 16 Bundesländer](docs/07-region-dialog-de.png)
+
 ---
 
 ## 🏗️ Architektur & Tech-Stack

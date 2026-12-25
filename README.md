@@ -56,6 +56,21 @@
 ### 4. Standard Mode — Stealth Red (Night Vision Friendly)
 ![Stealth Red Standard Mode](docs/04-landscape-red.png)
 
+### 5. English Mode (`EN / US`) — Holiday & Name Days Cycle
+![English US Holiday and Name Days](docs/05-landscape-en-holiday.png)
+
+### 6. English Mode (`EN / US`) — Full Localized Date
+![English US Full Date](docs/05b-landscape-en-date.png)
+
+### 7. German Mode (`DE / BY`) — Bavaria Holiday & Name Days Cycle
+![German Bavaria Holiday and Name Days](docs/06-landscape-de-holiday.png)
+
+### 8. German Mode (`DE / BY`) — Full Localized Date
+![German Bavaria Full Date](docs/06b-landscape-de-date.png)
+
+### 9. Material 3 Language & Region Picker (All 16 German States)
+![Language and 16 German States Dialog](docs/07-region-dialog-de.png)
+
 ---
 
 ## 🏗️ Architecture & Tech Stack
