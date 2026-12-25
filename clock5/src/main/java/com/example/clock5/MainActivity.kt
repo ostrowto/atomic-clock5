@@ -90,6 +90,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.HttpURLConnection
@@ -659,28 +660,89 @@ fun Clock5App() {
     val currentMonth = localZdt.monthValue
     val currentDay = localZdt.dayOfMonth
 
-    val dayOfWeekName = remember(localZdt.dayOfWeek) {
-        localZdt.format(DateTimeFormatter.ofPattern("EEEE", Locale.forLanguageTag("pl-PL")))
-            .replaceFirstChar { it.uppercase(Locale.forLanguageTag("pl-PL")) }
-    }
-    val monthName = remember(currentMonth) {
-        localZdt.format(DateTimeFormatter.ofPattern("MMMM", Locale.forLanguageTag("pl-PL")))
+    // Multi-language Calendar & Bundesländer config (auto-detect + manual menu override)
+    var calendarConfig by remember { mutableStateOf(MultiCalendarHelper.loadConfig(prefs)) }
+    var showCalendarDialog by remember { mutableStateOf(false) }
+
+    val runAutoCalendarDetect: () -> Unit = {
+        scope.launch {
+            val offline = MultiCalendarHelper.detectOfflineConfig()
+            calendarConfig = offline
+            MultiCalendarHelper.saveConfig(prefs, offline)
+            val detected = withContext(Dispatchers.IO) {
+                try {
+                    val conn = (URL("https://ipwho.is/").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 4000
+                        readTimeout = 4000
+                        setRequestProperty("User-Agent", "Clock5-Android/1.1")
+                    }
+                    try {
+                        if (conn.responseCode in 200..299) {
+                            val raw = conn.inputStream.bufferedReader().use { it.readText() }
+                            val json = JSONObject(raw)
+                            if (json.optBoolean("success", false)) {
+                                MultiCalendarHelper.configFromLocation(
+                                    countryCode = json.optString("country_code"),
+                                    regionName = json.optString("region"),
+                                    regionCode = json.optString("region_code")
+                                )
+                            } else null
+                        } else null
+                    } finally {
+                        conn.disconnect()
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            if (detected != null && calendarConfig.isAuto) {
+                calendarConfig = detected
+                MultiCalendarHelper.saveConfig(prefs, detected)
+                prefs.edit().putLong("cal_last_ip_check_ms", System.currentTimeMillis()).apply()
+            }
+        }
     }
 
-    val dateFormatter = remember {
-        DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("pl-PL"))
+    LaunchedEffect(Unit) {
+        if (calendarConfig.isAuto) {
+            val lastCheck = prefs.getLong("cal_last_ip_check_ms", 0L)
+            if (System.currentTimeMillis() - lastCheck > 24L * 60L * 60L * 1000L) {
+                runAutoCalendarDetect()
+            }
+        }
     }
-    val dateString = localZdt.format(dateFormatter).replaceFirstChar { it.uppercase(Locale.forLanguageTag("pl-PL")) }
+
+    val activeLocale = remember(calendarConfig.lang, calendarConfig.enRegion) {
+        calendarConfig.locale()
+    }
+    val dayOfWeekName = remember(localZdt.dayOfWeek, activeLocale) {
+        localZdt.format(DateTimeFormatter.ofPattern("EEEE", activeLocale))
+            .replaceFirstChar { it.uppercase(activeLocale) }
+    }
+    val monthName = remember(currentMonth, activeLocale) {
+        localZdt.format(DateTimeFormatter.ofPattern("MMMM", activeLocale))
+    }
+
+    val dateFormatter = remember(activeLocale, calendarConfig.lang) {
+        val pattern = when (calendarConfig.lang) {
+            CalendarLang.DE -> "EEEE, d. MMMM yyyy"
+            CalendarLang.EN -> "EEEE, MMMM d, yyyy"
+            CalendarLang.PL -> "EEEE, d MMMM yyyy"
+        }
+        DateTimeFormatter.ofPattern(pattern, activeLocale)
+    }
+    val dateString = localZdt.format(dateFormatter).replaceFirstChar { it.uppercase(activeLocale) }
     val zoneOffset = localZdt.format(DateTimeFormatter.ofPattern("zzz (O)"))
 
-    val holidayText = remember(currentYear, currentMonth, currentDay) {
-        PolishCalendarHelper.getHoliday(currentYear, currentMonth, currentDay)
+    val holidayText = remember(currentYear, currentMonth, currentDay, calendarConfig) {
+        MultiCalendarHelper.getHoliday(currentYear, currentMonth, currentDay, calendarConfig)
     }
-    val nameDaysText = remember(currentMonth, currentDay) {
-        PolishCalendarHelper.getNameDays(currentMonth, currentDay)
+    val nameDaysText = remember(currentMonth, currentDay, calendarConfig) {
+        MultiCalendarHelper.getNameDays(currentMonth, currentDay, calendarConfig)
     }
-    val fullCalendarInfoText = remember(currentYear, currentMonth, currentDay) {
-        PolishCalendarHelper.getInfoText(currentYear, currentMonth, currentDay)
+    val fullCalendarInfoText = remember(currentYear, currentMonth, currentDay, calendarConfig) {
+        MultiCalendarHelper.getInfoText(currentYear, currentMonth, currentDay, calendarConfig)
     }
 
     // Landscape Mode Cycle:
@@ -1117,10 +1179,10 @@ fun Clock5App() {
                         Spacer(modifier = Modifier.height(4.dp))
                     }
 
-                    // 6. Imieniny w danym dniu
+                    // 6. Imieniny / Namenstage / Name day
                     if (nameDaysText.isNotEmpty()) {
                         Text(
-                            text = "Imieniny: $nameDaysText",
+                            text = "${MultiCalendarHelper.nameDayLabel(calendarConfig.lang)}: $nameDaysText",
                             color = activeTheme.mutedText,
                             fontSize = 16.sp,
                             fontFamily = FontFamily.SansSerif,
@@ -1447,6 +1509,34 @@ fun Clock5App() {
                     textAlign = TextAlign.Center
                 )
             }
+        }
+
+        // Subtle bottom-left language & region / Bundesland selector badge
+        CalendarRegionBadge(
+            config = calendarConfig,
+            accentColor = activeTheme.primaryText,
+            mutedColor = activeTheme.mutedText,
+            enabled = !isScreenLocked,
+            onClick = { showCalendarDialog = true },
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 6.dp, bottom = 4.dp)
+        )
+
+        if (showCalendarDialog) {
+            CalendarSettingsDialog(
+                config = calendarConfig,
+                primaryColor = activeTheme.primaryText,
+                mutedColor = activeTheme.mutedText,
+                onConfigChange = { updated ->
+                    calendarConfig = updated
+                    MultiCalendarHelper.saveConfig(prefs, updated)
+                },
+                onAutoDetectNow = {
+                    runAutoCalendarDetect()
+                },
+                onDismiss = { showCalendarDialog = false }
+            )
         }
     }
 }

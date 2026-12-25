@@ -6,7 +6,7 @@
   <strong>🇵🇱 Polski</strong>
 </p>
 
-**Wysokokontrastowy zegar biurkowy i nocny na Androida zsynchronizowany z czasem atomowym NTP, napisany w Kotlinie, Jetpack Compose i Material 3 — bez rozpraszaczy, z 6 motywami AMOLED, syntezowanym kurantem godzinowym, polskimi świętami/imieninami i trybem oszczędzania baterii Eco.**
+**Wysokokontrastowy zegar biurkowy i nocny na Androida zsynchronizowany z czasem atomowym NTP, napisany w Kotlinie, Jetpack Compose i Material 3 — bez narzutu pogodowego, z 6 motywami AMOLED, syntezowanym kurantem godzinowym, wielojęzycznym kalendarzem (`EN | DE | PL`) ze wszystkimi 16 niemieckimi landami, automatycznym wykrywaniem regionu z oknem wyboru oraz trybem oszczędzania baterii Eco.**
 
 ![Atomic Clock 5 — Neon Green poziom](docs/01-landscape-neon-green.png)
 
@@ -15,12 +15,20 @@
 ## ✨ Najważniejsze funkcje
 
 - **Synchronizacja z czasem atomowym NTP (`NtpTimeProvider`)** — odpytuje `time.google.com`, `time.cloudflare.com` oraz `pool.ntp.org`, z zapasowym mechanizmem odczytu nagłówka `Date` po HTTPS.
+- **Jedna aplikacja z wielojęzycznym kalendarzem (`EN | DE | PL`):**
+  - Zlokalizowane nazwy dni tygodnia, miesięcy, format daty, 366/366 codziennych imienin (z 29 lutego) oraz święta stałe i ruchome liczone algorytmem Wielkanocy Meeusa/Jonesa/Butchera w `MultiCalendarHelper.kt`.
+  - **Niemiecki (`DE`) — wszystkie 16 krajów związkowych (Bundesländer):** święta ogólnokrajowe oraz regionalne (`Heilige Drei Könige`, `Internationaler Frauentag`, `Ostersonntag` i `Pfingstsonntag`, `Fronleichnam`, `Mariä Himmelfahrt`, `Weltkindertag`, `Reformationstag`, `Allerheiligen`, `Buß- und Bettag`) dla `BW`, `BY`, `BE`, `BB`, `HB`, `HH`, `HE`, `MV`, `NI`, `NW`, `RP`, `SL`, `SN`, `ST`, `SH`, `TH` oraz `ALL` (tylko ogólnoniemieckie).
+  - **Angielski (`EN`):** wybór zestawu świąt `INTL`, `US` lub `UK` oraz codzienne imieniny.
+  - **Polski (`PL`):** pełna baza polskich świąt i tradycyjnych imienin.
+- **Automatyczne wykrywanie regionu + okno ręcznej zmiany (`CalendarSettingsDialog`):**
+  - Startuje natychmiast offline na podstawie `TimeZone`/`Locale` urządzenia i opcjonalnie doprecyzowuje kraj/land raz na 24 godziny przez buforowane zapytanie `https://ipwho.is/` (nie wymaga uprawnień GPS).
+  - Dotknięcie dyskretnej plakietki w lewym dolnym rogu (`◎ AUTO` / `⚙ ręczny` + kod języka i regionu; zablokowane przy blokadzie ekranu) otwiera okno Material 3 do przełączania **`AUTO` ↔ ręcznie**, **`EN | DE | PL`** oraz landu / `INTL` / `US` / `UK` (zapisywane w `SharedPreferences`).
 - **Dwa tryby wyświetlania:**
-  - **`STANDARD`** — pełny widok z godzinami, minutami, sekundami, ułamkami sekund, datą, polskimi świętami i imieninami (algorytm Meeusa/Jonesa/Butchera dla Wielkanocy) oraz rotacyjnym paskiem w poziomie.
+  - **`STANDARD`** — pełny widok z godzinami, minutami, sekundami, ułamkami sekund, zlokalizowaną datą, świętami i imieninami oraz rotacyjnym paskiem w poziomie.
   - **`BLOCK`** — ogromne cyfry 50/50 (godziny i minuty) bez żadnych rozpraszaczy, czytelne z drugiego końca pokoju.
 - **6 motywów kolorystycznych AMOLED:** `NEON GREEN`, `CYBERPUNK CYAN`, `AMBER GOLD`, `STEALTH RED`, `INVERTED GREEN` i `DARK GREY OUTLINE`.
 - **4 niewidoczne ćwiartki dotykowe (ergonomia pełnego ekranu):**
-  - **Góra lewa:** Blokada / odblokowanie ekranu (ochrona przed przypadkowym dotknięciem).
+  - **Góra lewa:** Blokada / odblokowanie ekranu (ochrona przed przypadkowym dotknięciem; blokuje też plakietkę regionu).
   - **Góra prawa:** Przełączanie kolejnego motywu kolorystycznego (zapisywane w `SharedPreferences`).
   - **Dół lewy:** Przełączanie trybu `STANDARD` ↔ `BLOCK`.
   - **Dół prawy:** Suwak jasności (auto-ukrywanie po 5 s) lub przytrzymanie do płynnego przyciemniania/rozjaśniania (`1%`–`100%`).
@@ -30,7 +38,7 @@
   - Na baterii: automatycznie `28%` w dzień (`07:00–20:00`) i `12%` w nocy.
   - Utrzymuje ekran włączony (`FLAG_KEEP_SCREEN_ON`) aż do krytycznego poziomu `≤ 10%`, gdzie wyświetla ostrzeżenie i bezpiecznie zwalnia blokadę wygaszania.
 - **Pełny ekran Edge-to-Edge i obrót `fullSensor`** — płynne przełączanie między pionem i poziomem z ukrytymi paskami systemowymi.
-- **Brak zależności od zewnętrznych API pogodowych** — idealny jako lekki, niezawodny zegar biurkowy lub ścienny.
+- **Bez API pogodowego i bez uprawnień GPS** — lekki zegar biurkowy/ścienny z opcjonalnym wykrywaniem regionu po IP raz na 24 h.
 
 ---
 
@@ -54,18 +62,19 @@
 
 - **Język:** Kotlin `2.2.10`
 - **UI:** Jetpack Compose (`composeBom 2026.02.01`) + Material 3 + Edge-to-Edge
-- **Wielowątkowość:** Kotlin Coroutines (`Dispatchers.IO` dla NTP i syntezy dźwięku)
+- **Wielowątkowość:** Kotlin Coroutines (`Dispatchers.IO` dla NTP, sprawdzania regionu co 24 h i syntezy dźwięku)
 - **System budowania:** Gradle Kotlin DSL + Version Catalog (`gradle/libs.versions.toml`), AGP `9.5.3`
-- **Wersje SDK:** `minSdk 26` (Android 8.0+) • `targetSdk 34` • `compileSdk 37`
+- **Wersje SDK:** `minSdk 26` (Android 8.0+) • `targetSdk 34` • `compileSdk 37` • `versionName "1.1"`
 
 ```mermaid
 flowchart LR
     UI["Jetpack Compose UI<br/>Clock5App (Pion / Poziom)"] --> Q["4 ćwiartki dotykowe<br/>Blokada / Motyw / Tryb / Jasność"]
     NTP["NtpTimeProvider<br/>Google / Cloudflare / Pool NTP<br/>+ HTTPS Date Fallback"] --> UI
-    CAL["PolishCalendarHelper<br/>Święta stałe i ruchome<br/>+ codzienne imieniny"] --> UI
+    CAL["MultiCalendarHelper<br/>EN / DE (16 landów) / PL<br/>+ 366 imienin"] --> UI
+    DLG["CalendarSettingsDialog<br/>Auto (TZ/IP 24h) / Ręczny"] <--> CAL
     SND["ChimePlayer<br/>Syntezator PCM AudioTrack"] --> UI
     BAT["BatteryManager i logika Eco<br/>28% dzień / 12% noc / ≤10% ochrona"] --> UI
-    PREF["SharedPreferences<br/>Motyw / Tryb / Kurant / Jasność"] <--> UI
+    PREF["SharedPreferences<br/>Motyw / Tryb / Region / Jasność"] <--> UI
 ```
 
 ---
@@ -80,7 +89,9 @@ atomic-clock5/
 │       ├── AndroidManifest.xml
 │       ├── java/com/example/clock5/
 │       │   ├── MainActivity.kt            # UI, tryby, motywy, ćwiartki, NTP, kurant AudioTrack, bateria
-│       │   └── PolishCalendarHelper.kt    # Algorytm Wielkanocy, święta stałe/ruchome, imieniny
+│       │   ├── MultiCalendarHelper.kt     # Święta EN/DE/PL, 16 landów, 366 imienin i algorytm Wielkanocy
+│       │   ├── CalendarSettingsDialog.kt  # Plakietka w lewym dolnym rogu i okno wyboru Material 3
+│       │   └── PolishCalendarHelper.kt    # Dotychczasowy moduł polski (referencja)
 │       └── res/                           # Ikony adaptacyjne, styl i napisy
 ├── docs/                                  # Zrzuty ekranu z urządzenia (2412×1084)
 ├── gradle/                                # Gradle wrapper i libs.versions.toml
@@ -118,7 +129,7 @@ Gotowy plik APK (wersja `debug`) jest dołączony do najnowszego wydania na GitH
 1. Otwórz [stronę Releases](https://github.com/ostrowto/atomic-clock5/releases/latest) w przeglądarce na telefonie i pobierz **`clock5-debug.apk`**.
 2. Stuknij pobrany plik i zezwól na **„Instalowanie nieznanych aplikacji”** dla przeglądarki lub menedżera plików.
 3. Potwierdź instalację. Jeśli **Google Play Protect** wyświetli ostrzeżenie (standard dla plików APK spoza Sklepu Play), wybierz **Więcej szczegółów → Zainstaluj mimo to**.
-4. Otwórz **Clock5** i korzystaj z 4 niewidocznych kwadrantów ekranu (blokada, motyw, tryb `STANDARD`/`BLOCK`, jasność).
+4. Otwórz **Clock5** — stuknij plakietkę regionu w lewym dolnym rogu, aby ustawić język (`EN | DE | PL`) i land/region, albo pozostaw aktywny tryb **`AUTO`**.
 
 ### Instalacja przez ADB (opcjonalnie)
 ```bash
@@ -149,9 +160,19 @@ cd atomic-clock5
 
 ---
 
+## 📚 Źródła danych kalendarza
+
+Listy codziennych imienin angielskich i niemieckich łączą otwarte zbiory na licencji MIT z wbudowanym polskim kalendarzem i algorytmem Wielkanocy:
+
+- [xnekv03/nameday-api](https://github.com/xnekv03/nameday-api) (MIT)
+- [WadohS/hacs-ephemeride](https://github.com/WadohS/hacs-ephemeride) (MIT)
+
+---
+
 ## Powiązane projekty
 
-- [**atomic-clock6-weather**](https://github.com/ostrowto/atomic-clock6-weather) — rozbudowana wersja z pogodą na żywo (Open-Meteo), prognozą godzinową i inteligentnym sprawdzaniem lokalizacji co 24 h.
+- [**atomic-clock6-weather**](https://github.com/ostrowto/atomic-clock6-weather) — rozbudowana wersja z pogodą na żywo (Open-Meteo), prognozą godzinową, lokalizacją GPS/IP co 24 h i świętami regionalnymi.
+- [**lg-tv-clock5**](https://github.com/ostrowto/lg-tv-clock5) — wersja na telewizory LG webOS OLED z trybem Eco Stealth i kalendarzem 16 landów.
 - [**stock-clock-one**](https://github.com/ostrowto/stock-clock-one) — podwójny zegar giełdowy i monitor notowań (Top 20 NASDAQ + GPW Warszawa).
 
 ---

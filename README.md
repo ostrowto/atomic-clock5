@@ -6,7 +6,7 @@
   <a href="README.pl.md">🇵🇱 Polski</a>
 </p>
 
-**High-contrast, NTP-synchronized Android desk & bedside clock built with Kotlin, Jetpack Compose, and Material 3 — featuring zero distractions, 6 AMOLED themes, synthesized hourly chimes, Polish holidays/name days, and battery-aware Eco brightness.**
+**High-contrast, NTP-synchronized Android desk & bedside clock built with Kotlin, Jetpack Compose, and Material 3 — featuring zero weather bloat, 6 AMOLED themes, synthesized hourly chimes, a single-app multi-language calendar (`EN | DE | PL`) with all 16 German Bundesländer, automatic region detection with a manual override dialog, and battery-aware Eco brightness.**
 
 ![Atomic Clock 5 — Neon Green Landscape](docs/01-landscape-neon-green.png)
 
@@ -15,12 +15,20 @@
 ## ✨ Key Features
 
 - **Atomic NTP Time Sync (`NtpTimeProvider`)** — queries `time.google.com`, `time.cloudflare.com`, and `pool.ntp.org` with an HTTPS `Date`-header fallback so displayed time stays accurate independently of device clock drift.
+- **Single-App Multi-Language Calendar (`EN | DE | PL`):**
+  - Localized weekday, month, date format, 366/366 daily name days (including Feb 29), and fixed + Easter-based movable holidays (Meeus/Jones/Butcher algorithm) built right into `MultiCalendarHelper.kt`.
+  - **German (`DE`) — All 16 Bundesländer:** nationwide holidays plus state-specific statutory holidays (`Heilige Drei Könige`, `Internationaler Frauentag`, `Ostersonntag` & `Pfingstsonntag`, `Fronleichnam`, `Mariä Himmelfahrt`, `Weltkindertag`, `Reformationstag`, `Allerheiligen`, `Buß- und Bettag`) for `BW`, `BY`, `BE`, `BB`, `HB`, `HH`, `HE`, `MV`, `NI`, `NW`, `RP`, `SL`, `SN`, `ST`, `SH`, `TH`, and `ALL` (nationwide only).
+  - **English (`EN`):** selectable `INTL`, `US`, and `UK` holiday sets plus daily name days.
+  - **Polish (`PL`):** full Polish holidays and traditional daily name days.
+- **Automatic Region Detection + Manual Override Dialog (`CalendarSettingsDialog`):**
+  - Starts instantly offline using device `TimeZone`/`Locale` and optionally refines country/German state once every 24 hours via cached `https://ipwho.is/` IP lookup (no GPS permission required).
+  - Tap the discrete bottom-left badge (`◎ AUTO` / `⚙ manual` + language/region code; disabled while screen is locked) to open the Material 3 dialog and toggle **`AUTO` ↔ manual**, switch **`EN | DE | PL`**, or pick any German Bundesland / `INTL` / `US` / `UK` region (persisted in `SharedPreferences`).
 - **Two Display Modes:**
-  - **`STANDARD`** — full view with hours, minutes, seconds, sub-second indicator, date, Polish holidays/name days (Meeus/Jones/Butcher Easter calculation), and rotating landscape status strip.
+  - **`STANDARD`** — full view with hours, minutes, seconds, sub-second indicator, localized date, holidays/name days, and rotating landscape status strip.
   - **`BLOCK`** — ultra-bold 50/50 hours & minutes view with zero distractions for across-the-room visibility.
 - **6 Selectable AMOLED Color Themes:** `NEON GREEN`, `CYBERPUNK CYAN`, `AMBER GOLD`, `STEALTH RED`, `INVERTED GREEN`, and `DARK GREY OUTLINE`.
 - **4 Invisible Touch Quadrants (Full-Screen Ergonomics):**
-  - **Top-Left:** Lock / Unlock screen (prevents accidental taps on bedside tables).
+  - **Top-Left:** Lock / Unlock screen (prevents accidental taps on bedside tables and disables the region badge).
   - **Top-Right:** Cycle to the next color theme (persisted in `SharedPreferences`).
   - **Bottom-Left:** Toggle `STANDARD` ↔ `BLOCK` mode.
   - **Bottom-Right:** Show brightness slider (auto-hides after 5 s) or hold to dim/brighten smoothly (`1%`–`100%`).
@@ -30,7 +38,7 @@
   - On battery: switches automatically to `28%` daytime (`07:00–20:00`) / `12%` nighttime for low LCD/AMOLED power draw.
   - Keeps the screen awake continuously (`FLAG_KEEP_SCREEN_ON`) until battery drops to `≤ 10%`, displaying a warning banner and releasing wake lock safely.
 - **Immersive Edge-to-Edge UI & Full-Sensor Rotation** — automatically adapts between portrait and landscape (`fullSensor`) with transient hidden system bars.
-- **Zero External Weather/API Dependencies** — ideal for offline-first, ultra-minimal bedside or wall-mounted displays.
+- **No Weather API or GPS Permission Required** — minimal offline-first bedside or wall-mounted display with optional 24-hour IP region detection only.
 
 ---
 
@@ -54,18 +62,19 @@
 
 - **Language:** Kotlin `2.2.10`
 - **UI Framework:** Jetpack Compose (`composeBom 2026.02.01`) + Material 3 + Edge-to-Edge
-- **Concurrency:** Kotlin Coroutines (`Dispatchers.IO` for NTP sync & chime synthesis)
+- **Concurrency:** Kotlin Coroutines (`Dispatchers.IO` for NTP sync, 24 h region check & chime synthesis)
 - **Build System:** Gradle Kotlin DSL + Version Catalog (`gradle/libs.versions.toml`), AGP `9.5.3`
-- **SDK Targets:** `minSdk 26` (Android 8.0+) • `targetSdk 34` • `compileSdk 37`
+- **SDK Targets:** `minSdk 26` (Android 8.0+) • `targetSdk 34` • `compileSdk 37` • `versionName "1.1"`
 
 ```mermaid
 flowchart LR
     UI["Jetpack Compose UI<br/>Clock5App (Portrait / Landscape)"] --> Q["4 Touch Quadrants<br/>Lock / Theme / Mode / Brightness"]
     NTP["NtpTimeProvider<br/>Google / Cloudflare / Pool NTP<br/>+ HTTPS Date Fallback"] --> UI
-    CAL["PolishCalendarHelper<br/>Fixed & Movable Holidays<br/>+ Daily Name Days"] --> UI
+    CAL["MultiCalendarHelper<br/>EN / DE (16 States) / PL<br/>+ 366 Daily Name Days"] --> UI
+    DLG["CalendarSettingsDialog<br/>Auto (TZ/IP 24h) / Manual"] <--> CAL
     SND["ChimePlayer<br/>AudioTrack PCM Synthesizer"] --> UI
     BAT["BatteryManager & Eco Logic<br/>28% Day / 12% Night / ≤10% Guard"] --> UI
-    PREF["SharedPreferences<br/>Theme / Mode / Chime / Brightness"] <--> UI
+    PREF["SharedPreferences<br/>Theme / Mode / Region / Brightness"] <--> UI
 ```
 
 ---
@@ -80,7 +89,9 @@ atomic-clock5/
 │       ├── AndroidManifest.xml
 │       ├── java/com/example/clock5/
 │       │   ├── MainActivity.kt            # UI, modes, themes, quadrants, NTP, AudioTrack chime, battery guard
-│       │   └── PolishCalendarHelper.kt    # Easter algorithm, fixed/movable holidays, daily name days
+│       │   ├── MultiCalendarHelper.kt     # EN/DE/PL holidays, 16 German Bundesländer, 366 name days & Easter algo
+│       │   ├── CalendarSettingsDialog.kt  # Bottom-left region pill & Material 3 Language/Region picker
+│       │   └── PolishCalendarHelper.kt    # Legacy Polish helper kept for reference
 │       └── res/                           # Adaptive launcher icons, theme & strings
 ├── docs/                                  # Real-device screenshots (2412×1084)
 ├── gradle/                                # Gradle wrapper & libs.versions.toml
@@ -118,7 +129,7 @@ A ready-to-install debug APK is attached to the latest GitHub Release:
 1. Open the [Releases page](https://github.com/ostrowto/atomic-clock5/releases/latest) in your phone browser and download **`clock5-debug.apk`**.
 2. Tap the downloaded file and allow **"Install unknown apps"** for your browser or file manager when prompted by Android.
 3. Confirm installation. If **Google Play Protect** shows a warning (standard for APKs distributed outside Google Play), tap **More details → Install anyway**.
-4. Open **Clock5** and use the 4 invisible screen quadrants (lock, theme, `STANDARD`/`BLOCK` mode, brightness).
+4. Open **Clock5** — tap the bottom-left region pill anytime to customize language (`EN | DE | PL`) and German Bundesland / region, or leave **`AUTO`** enabled.
 
 ### Install via ADB (Optional)
 ```bash
@@ -149,9 +160,19 @@ cd atomic-clock5
 
 ---
 
+## 📚 Calendar Data Attribution
+
+Daily English and German name-day lists combine open MIT-licensed datasets with the built-in Polish calendar and Easter rule engine:
+
+- [xnekv03/nameday-api](https://github.com/xnekv03/nameday-api) (MIT)
+- [WadohS/hacs-ephemeride](https://github.com/WadohS/hacs-ephemeride) (MIT)
+
+---
+
 ## Related Projects
 
-- [**atomic-clock6-weather**](https://github.com/ostrowto/atomic-clock6-weather) — enhanced edition with live Open-Meteo weather, hourly forecast & smart 24-hour location detection.
+- [**atomic-clock6-weather**](https://github.com/ostrowto/atomic-clock6-weather) — enhanced edition with live Open-Meteo weather, hourly forecast, 24-hour GPS/IP detection & multi-language regional holidays.
+- [**lg-tv-clock5**](https://github.com/ostrowto/lg-tv-clock5) — LG webOS OLED Smart TV edition with Eco Stealth Block Mode & 16-Bundesland calendar.
 - [**stock-clock-one**](https://github.com/ostrowto/stock-clock-one) — dual-timezone market clock & live stock monitor (Top 20 NASDAQ + Warsaw GPW).
 
 ---
