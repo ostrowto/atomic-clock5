@@ -1,0 +1,128 @@
+# Atomic Clock 5
+
+<p>
+  <strong>🇬🇧 English</strong> &nbsp;|&nbsp;
+  <a href="README.de.md">🇩🇪 Deutsch</a> &nbsp;|&nbsp;
+  <a href="README.pl.md">🇵🇱 Polski</a>
+</p>
+
+**High-contrast, NTP-synchronized Android desk & bedside clock built with Kotlin, Jetpack Compose, and Material 3 — featuring zero distractions, 6 AMOLED themes, synthesized hourly chimes, Polish holidays/name days, and battery-aware Eco brightness.**
+
+![Atomic Clock 5 — Neon Green Landscape](docs/01-landscape-neon-green.png)
+
+---
+
+## ✨ Key Features
+
+- **Atomic NTP Time Sync (`NtpTimeProvider`)** — queries `time.google.com`, `time.cloudflare.com`, and `pool.ntp.org` with an HTTPS `Date`-header fallback so displayed time stays accurate independently of device clock drift.
+- **Two Display Modes:**
+  - **`STANDARD`** — full view with hours, minutes, seconds, sub-second indicator, date, Polish holidays/name days (Meeus/Jones/Butcher Easter calculation), and rotating landscape status strip.
+  - **`BLOCK`** — ultra-bold 50/50 hours & minutes view with zero distractions for across-the-room visibility.
+- **6 Selectable AMOLED Color Themes:** `NEON GREEN`, `CYBERPUNK CYAN`, `AMBER GOLD`, `STEALTH RED`, `INVERTED GREEN`, and `DARK GREY OUTLINE`.
+- **4 Invisible Touch Quadrants (Full-Screen Ergonomics):**
+  - **Top-Left:** Lock / Unlock screen (prevents accidental taps on bedside tables).
+  - **Top-Right:** Cycle to the next color theme (persisted in `SharedPreferences`).
+  - **Bottom-Left:** Toggle `STANDARD` ↔ `BLOCK` mode.
+  - **Bottom-Right:** Show brightness slider (auto-hides after 5 s) or hold to dim/brighten smoothly (`1%`–`100%`).
+- **Synthesized Hourly Chimes (`ChimePlayer`)** — pure `AudioTrack` waveform synthesis (no audio assets required), with distinct chime cues for noon and midnight.
+- **Battery-Aware Eco Brightness & Safe Discharge Protection:**
+  - On charger: uses the user's selected brightness.
+  - On battery: switches automatically to `28%` daytime (`07:00–20:00`) / `12%` nighttime for low LCD/AMOLED power draw.
+  - Keeps the screen awake continuously (`FLAG_KEEP_SCREEN_ON`) until battery drops to `≤ 10%`, displaying a warning banner and releasing wake lock safely.
+- **Immersive Edge-to-Edge UI & Full-Sensor Rotation** — automatically adapts between portrait and landscape (`fullSensor`) with transient hidden system bars.
+- **Zero External Weather/API Dependencies** — ideal for offline-first, ultra-minimal bedside or wall-mounted displays.
+
+---
+
+## 📸 Screenshots (Real Android Device, 2412×1084)
+
+### 1. Standard Mode — Neon Green (Default)
+![Neon Green Standard Mode](docs/01-landscape-neon-green.png)
+
+### 2. Standard Mode — Cyberpunk Cyan
+![Cyberpunk Cyan Standard Mode](docs/02-landscape-cyan.png)
+
+### 3. Block Mode — Amber Gold (High Visibility)
+![Amber Gold Block Mode](docs/03-block-mode-amber.png)
+
+### 4. Standard Mode — Stealth Red (Night Vision Friendly)
+![Stealth Red Standard Mode](docs/04-landscape-red.png)
+
+---
+
+## 🏗️ Architecture & Tech Stack
+
+- **Language:** Kotlin `2.2.10`
+- **UI Framework:** Jetpack Compose (`composeBom 2026.02.01`) + Material 3 + Edge-to-Edge
+- **Concurrency:** Kotlin Coroutines (`Dispatchers.IO` for NTP sync & chime synthesis)
+- **Build System:** Gradle Kotlin DSL + Version Catalog (`gradle/libs.versions.toml`), AGP `9.5.3`
+- **SDK Targets:** `minSdk 26` (Android 8.0+) • `targetSdk 34` • `compileSdk 37`
+
+```mermaid
+flowchart LR
+    UI["Jetpack Compose UI<br/>Clock5App (Portrait / Landscape)"] --> Q["4 Touch Quadrants<br/>Lock / Theme / Mode / Brightness"]
+    NTP["NtpTimeProvider<br/>Google / Cloudflare / Pool NTP<br/>+ HTTPS Date Fallback"] --> UI
+    CAL["PolishCalendarHelper<br/>Fixed & Movable Holidays<br/>+ Daily Name Days"] --> UI
+    SND["ChimePlayer<br/>AudioTrack PCM Synthesizer"] --> UI
+    BAT["BatteryManager & Eco Logic<br/>28% Day / 12% Night / ≤10% Guard"] --> UI
+    PREF["SharedPreferences<br/>Theme / Mode / Chime / Brightness"] <--> UI
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+atomic-clock5/
+├── clock5/
+│   ├── build.gradle.kts
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       ├── java/com/example/clock5/
+│       │   ├── MainActivity.kt            # UI, modes, themes, quadrants, NTP, AudioTrack chime, battery guard
+│       │   └── PolishCalendarHelper.kt    # Easter algorithm, fixed/movable holidays, daily name days
+│       └── res/                           # Adaptive launcher icons, theme & strings
+├── docs/                                  # Real-device screenshots (2412×1084)
+├── gradle/                                # Gradle wrapper & libs.versions.toml
+├── build.gradle.kts
+├── settings.gradle.kts
+├── LICENSE                                # MIT
+├── README.md                              # English documentation
+├── README.de.md                           # German documentation
+└── README.pl.md                           # Polish documentation
+```
+
+---
+
+## 🚀 Build & Run
+
+### Option 1 — Android Studio
+1. Clone the repository and open the root folder in **Android Studio**.
+   ```bash
+   git clone https://github.com/ostrowto/atomic-clock5.git
+   ```
+2. Wait for Gradle Sync to finish and run the **`clock5`** configuration on any Android 8.0+ phone or tablet.
+
+### Option 2 — Command Line (Gradle Wrapper)
+```bash
+git clone https://github.com/ostrowto/atomic-clock5.git
+cd atomic-clock5
+./gradlew :clock5:assembleDebug
+# Or install directly onto a connected device:
+./gradlew :clock5:installDebug
+```
+
+> **Note:** On Windows, use `gradlew.bat` instead of `./gradlew`.
+
+---
+
+## Related Project
+
+Looking for the enhanced version with **live Open-Meteo local weather, hourly forecast, and smart 24-hour location detection**?  
+👉 Check out [**atomic-clock6-weather**](https://github.com/ostrowto/atomic-clock6-weather).
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 ostrowto
